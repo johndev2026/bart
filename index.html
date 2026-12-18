@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Matemática 6.° Primaria · Índice del Curso</title>
+  <meta name="description" content="Curso interactivo y progresivo de matemática de 5.° a 6.° de primaria (CNEB / CONAMAT).">
+  <script>try{var t=JSON.parse(localStorage.getItem('mat6_curso_v1')||'{}').theme;if(t==='dark')document.documentElement.dataset.theme='dark';}catch(e){}</script>
+  <link rel="stylesheet" href="core.css">
+</head>
+<body>
+  <main class="container stack">
+    <section class="card hero" id="diag-banner" aria-label="Estado del diagnóstico"></section>
+
+    <section class="stat-grid" id="kpi-grid" aria-label="Resumen de avance"></section>
+
+    <section class="card stack" aria-label="Avance por competencia">
+      <div class="row-between">
+        <h2 class="section-title">Competencias del CNEB</h2>
+        <span class="card-meta" id="axes-note">Avance de módulos y resultado diagnóstico</span>
+      </div>
+      <div class="grid-2" id="axes-grid"></div>
+    </section>
+
+    <section class="stack" aria-label="Módulos del curso">
+      <div class="row-between">
+        <h2 class="section-title">Módulos</h2>
+        <span class="card-meta" id="mod-count"></span>
+      </div>
+      <div class="chip-row" id="axis-filters" role="group" aria-label="Filtrar por competencia"></div>
+      <div class="card-grid" id="mod-grid"></div>
+    </section>
+  </main>
+
+  <script src="core.js"></script>
+  <script src="curso-mapa.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    var map = window.CURSO_MAPA || { title: 'Matemática 6.°', subtitle: '', axes: [], modules: [] };
+    var activeFilter = 'todos';
+
+    var axisLookup = {};
+    map.axes.forEach(function (a) { axisLookup[a.id] = a; });
+
+    MAT6.mountShell({
+      id: 'index',
+      title: map.title,
+      subtitle: map.subtitle,
+      backTo: null
+    });
+
+    function effectiveStatus(mod, stateMods) {
+      if (mod.status === 'proximamente') return 'proximamente';
+      var saved = stateMods[mod.id];
+      if (saved && (saved.status === 'completado' || saved.status === 'en_curso' || saved.status === 'disponible')) {
+        return saved.status;
+      }
+      return 'disponible';
+    }
+
+    function statusBadge(st) {
+      if (st === 'completado') return '<span class="badge badge-ok">Completado</span>';
+      if (st === 'en_curso') return '<span class="badge badge-warn">En curso</span>';
+      if (st === 'disponible') return '<span class="badge badge-info">Disponible</span>';
+      return '<span class="badge badge-muted">Próximamente</span>';
+    }
+
+    function renderFilters() {
+      var box = document.getElementById('axis-filters');
+      var html = '<button type="button" class="chip" data-filter="todos" aria-pressed="' + (activeFilter === 'todos') + '">Todas</button>';
+      map.axes.forEach(function (a) {
+        html += '<button type="button" class="chip" data-filter="' + MAT6.esc(a.id) + '" aria-pressed="' + (activeFilter === a.id) + '">' + MAT6.esc(a.short) + '</button>';
+      });
+      box.innerHTML = html;
+    }
+
+    function formatShortDate(iso) {
+      if (!iso) return '';
+      var d = new Date(iso);
+      if (isNaN(d.getTime())) return '';
+      return d.toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' });
+    }
+
+    function render() {
+      var state = MAT6.getState();
+      var stateMods = state.modules || {};
+      var diag = state.diagnostic;
+      var mods = map.modules || [];
+
+      var readyCount = 0;
+      var doneCount = 0;
+      var activeCount = 0;
+      mods.forEach(function (m) {
+        var st = effectiveStatus(m, stateMods);
+        if (st !== 'proximamente') readyCount++;
+        if (st === 'completado') doneCount++;
+        if (st === 'en_curso') activeCount++;
+      });
+
+      var banner = document.getElementById('diag-banner');
+      if (diag && typeof diag.correct === 'number') {
+        var dDate = formatShortDate(diag.completedAt);
+        banner.innerHTML =
+          '<div class="stack" style="gap:0.35rem">' +
+            '<div class="row"><span class="badge badge-ok">Diagnóstico completado</span>' +
+            (dDate ? '<span class="card-meta">' + MAT6.esc(dDate) + '</span>' : '') + '</div>' +
+            '<h1>Resultado inicial: ' + MAT6.esc(diag.correct) + '/' + MAT6.esc(diag.total) + ' (' + MAT6.esc(diag.pct) + '%)</h1>' +
+            '<p class="muted small">Puedes revisar el informe por competencia, copiar el JSON actualizado o volver a rendir la evaluación.</p>' +
+          '</div>' +
+          '<a class="btn btn-primary" href="diagnostico.html">Ver informe</a>';
+      } else {
+        banner.innerHTML =
+          '<div class="stack" style="gap:0.35rem">' +
+            '<div class="row"><span class="badge badge-info">Paso inicial recomendado</span></div>' +
+            '<h1>Empieza por la evaluación diagnóstica</h1>' +
+            '<p class="muted small">16 preguntas escalonadas en las 4 competencias del CNEB para detectar fortalezas y errores conceptuales antes de activar los módulos.</p>' +
+          '</div>' +
+          '<a class="btn btn-primary" href="diagnostico.html">Iniciar diagnóstico</a>';
+      }
+
+      document.getElementById('kpi-grid').innerHTML =
+        '<div class="stat"><div class="kpi-val">' + readyCount + '/' + mods.length + '</div><div class="kpi-lbl">Módulos habilitados</div></div>' +
+        '<div class="stat"><div class="kpi-val">' + doneCount + '</div><div class="kpi-lbl">Completados</div></div>' +
+        '<div class="stat"><div class="kpi-val">' + activeCount + '</div><div class="kpi-lbl">En curso</div></div>' +
+        '<div class="stat"><div class="kpi-val">' + (diag && typeof diag.pct === 'number' ? diag.pct + '%' : '—') + '</div><div class="kpi-lbl">Diagnóstico</div></div>';
+
+      var axesHtml = '';
+      map.axes.forEach(function (a) {
+        var axisMods = mods.filter(function (m) { return m.axis === a.id; });
+        var axisDone = axisMods.filter(function (m) { return effectiveStatus(m, stateMods) === 'completado'; }).length;
+        var modPct = axisMods.length ? Math.round((axisDone / axisMods.length) * 100) : 0;
+        var diagAxis = diag && diag.byAxis && diag.byAxis[a.id];
+        var diagText = diagAxis && typeof diagAxis.pct === 'number' ? 'Diag.: ' + diagAxis.correct + '/' + diagAxis.total + ' (' + diagAxis.pct + '%)' : 'Sin diagnóstico';
+        var barPct = diagAxis && typeof diagAxis.pct === 'number' && axisDone === 0 ? diagAxis.pct : modPct;
+
+        axesHtml +=
+          '<div class="stack" style="gap:0.35rem">' +
+            '<div class="row-between">' +
+              '<span style="font-weight:600;font-size:0.9rem">' + MAT6.esc(a.short) + '</span>' +
+              '<span class="card-meta">' + axisDone + '/' + axisMods.length + ' mód. · ' + MAT6.esc(diagText) + '</span>' +
+            '</div>' +
+            '<div class="progress" role="progressbar" aria-valuenow="' + barPct + '" aria-valuemin="0" aria-valuemax="100" aria-label="' + MAT6.esc(a.name) + '"><i style="width:' + barPct + '%"></i></div>' +
+            '<div class="card-meta" style="font-size:0.76rem">' + MAT6.esc(a.name) + '</div>' +
+          '</div>';
+      });
+      document.getElementById('axes-grid').innerHTML = axesHtml;
+
+      document.getElementById('axes-note').textContent = diag
+        ? 'Barras muestran avance de módulos (o diagnóstico inicial si aún no completas módulos).'
+        : 'Completa el Módulo 0 para mostrar tu línea base en cada competencia.';
+
+      var visible = mods.filter(function (m) {
+        return activeFilter === 'todos' || m.axis === 'todos' || m.axis === activeFilter;
+      });
+      document.getElementById('mod-count').textContent = visible.length + (visible.length === 1 ? ' módulo' : ' módulos');
+
+      var cardsHtml = '';
+      visible.forEach(function (m) {
+        var st = effectiveStatus(m, stateMods);
+        var saved = stateMods[m.id];
+        var axLabel = m.axis === 'todos' ? '4 competencias CNEB' : (axisLookup[m.axis] ? axisLookup[m.axis].short : m.axis);
+        var numLabel = m.order === 0 ? 'Módulo 0' : 'Módulo ' + m.order;
+        var scoreHtml = saved && typeof saved.bestScore === 'number' && saved.total
+          ? '<span class="card-meta">Mejor: <strong>' + saved.bestScore + '/' + saved.total + '</strong></span>'
+          : '<span class="card-meta">' + MAT6.esc(m.levelRange) + ' · ~' + MAT6.esc(m.estMin) + ' min</span>';
+
+        var actionHtml;
+        if (st === 'proximamente') {
+          actionHtml = '<button type="button" class="btn btn-sm" disabled>Próximamente</button>';
+        } else {
+          var cta = st === 'completado' ? 'Repasar' : (st === 'en_curso' ? 'Continuar' : 'Abrir');
+          var cls = m.order === 0 && st === 'disponible' ? 'btn btn-primary btn-sm' : 'btn btn-sm';
+          actionHtml = '<a class="' + cls + '" href="' + MAT6.esc(m.file) + '">' + cta + '</a>';
+        }
+
+        cardsHtml +=
+          '<article class="card mod-card' + (st === 'proximamente' ? ' is-locked' : '') + '">' +
+            '<div class="card-head">' +
+              '<span class="card-meta">' + MAT6.esc(numLabel) + ' · ' + MAT6.esc(axLabel) + '</span>' +
+              statusBadge(st) +
+            '</div>' +
+            '<h3 class="card-title">' + MAT6.esc(m.title) + '</h3>' +
+            '<p class="muted small">' + MAT6.esc(m.focus) + '</p>' +
+            '<div class="mod-card-foot">' + scoreHtml + actionHtml + '</div>' +
+          '</article>';
+      });
+      document.getElementById('mod-grid').innerHTML = cardsHtml;
+    }
+
+    document.getElementById('axis-filters').addEventListener('click', function (ev) {
+      var btn = ev.target.closest('button[data-filter]');
+      if (!btn) return;
+      activeFilter = btn.dataset.filter;
+      renderFilters();
+      render();
+    });
+
+    document.addEventListener('mat6:statechange', render);
+
+    renderFilters();
+    render();
+  })();
+  </script>
+</body>
+</html>
