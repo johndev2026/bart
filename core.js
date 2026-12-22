@@ -278,12 +278,16 @@
             resolve({ ok: false, error: 'Formato inválido.' });
             return;
           }
-          var saved = writeRaw({
+          var payload = {
             version: STATE_VERSION,
             theme: data.theme === 'dark' ? 'dark' : 'light',
             modules: data.modules,
             diagnostic: data.diagnostic && typeof data.diagnostic === 'object' ? data.diagnostic : null
-          });
+          };
+          if (data.verification && typeof data.verification === 'object') payload.verification = data.verification;
+          if (data.diagDraft && typeof data.diagDraft === 'object') payload.diagDraft = data.diagDraft;
+          if (data.verifDraft && typeof data.verifDraft === 'object') payload.verifDraft = data.verifDraft;
+          var saved = writeRaw(payload);
           toast('Progreso importado correctamente.');
           resolve({ ok: true, state: saved });
         } catch (e) {

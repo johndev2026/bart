@@ -1,8 +1,8 @@
-/* curso-mapa.js - Manifiesto ligero del curso (sin fetch(), apto para GitHub Pages) */
+/* curso-mapa.js - Manifiesto calibrado (m00 + m00b Opción A + m01..m09) */
 window.CURSO_MAPA = {
   version: 1,
   title: 'Matemática 6.° Primaria',
-  subtitle: 'Ruta progresiva · CNEB / proyección CONAMAT',
+  subtitle: 'Ruta calibrada · CNEB / proyección CONAMAT',
   axes: [
     { id: 'cantidad', short: 'Cantidad', name: 'Resuelve problemas de cantidad' },
     { id: 'regularidad', short: 'Regularidad y cambio', name: 'Resuelve problemas de regularidad, equivalencia y cambio' },
@@ -19,95 +19,117 @@ window.CURSO_MAPA = {
       status: 'disponible',
       levelRange: 'Base a Reto',
       estMin: 25,
-      focus: 'Mide dominio y detecta errores conceptuales en los 4 ejes CNEB para calibrar los módulos siguientes.'
+      focus: 'Línea base en los 4 ejes CNEB para detectar errores conceptuales y calibrar el curso.'
+    },
+    {
+      id: 'm00b',
+      order: 0,
+      title: 'Verificación rápida sin pistas',
+      axis: 'todos',
+      file: 'verificacion.html',
+      status: 'disponible',
+      levelRange: 'Base a Reto',
+      estMin: 20,
+      focus: '8 preguntas inéditas de respuesta libre para definir en qué módulos omitir Nivel 1 o reforzar base.'
     },
     {
       id: 'm01',
       order: 1,
-      title: 'Jerarquía, divisibilidad y MCM/MCD',
+      title: 'Jerarquía operativa, divisibilidad y MCM/MCD',
       axis: 'cantidad',
       file: 'm01-operaciones-divisibilidad.html',
       status: 'proximamente',
       levelRange: 'Base a Reto',
-      estMin: 35,
-      focus: 'Orden operativo, criterios de divisibilidad, factorización prima y problemas de encuentro o reparto.'
+      estMin: 30,
+      focus: 'Jerarquía automática sin pistas, divisibilidad y problemas inéditos de encuentro y reparto.'
     },
     {
       id: 'm02',
       order: 2,
-      title: 'Fracciones, decimales y porcentajes',
+      title: 'Fracciones, equivalencia y modelado',
       axis: 'cantidad',
-      file: 'm02-fracciones-porcentajes.html',
+      file: 'm02-fracciones.html',
       status: 'proximamente',
-      levelRange: 'Base a Reto',
-      estMin: 40,
-      focus: 'Equivalencia visual, operaciones heterogéneas, conversiones exactas y variaciones porcentuales.'
+      levelRange: 'Consolidación a Reto',
+      estMin: 35,
+      focus: 'Operaciones heterogéneas y contraste entre fracción del total y fracción del resto.'
     },
     {
       id: 'm03',
       order: 3,
-      title: 'Patrones, sucesiones y equivalencias',
-      axis: 'regularidad',
-      file: 'm03-patrones-equivalencias.html',
+      title: 'Decimales y porcentajes sucesivos',
+      axis: 'cantidad',
+      file: 'm03-porcentajes-decimales.html',
       status: 'proximamente',
       levelRange: 'Base a Reto',
-      estMin: 35,
-      focus: 'Sucesiones numéricas y gráficas, término general y razonamiento con balanzas.'
+      estMin: 40,
+      focus: 'Prioridad crítica: cambio de base en aumentos y descuentos sucesivos (+a %, −b %) y cálculo comercial.'
     },
     {
       id: 'm04',
       order: 4,
-      title: 'Ecuaciones lineales y proporcionalidad',
+      title: 'Sucesiones, término general y equivalencias',
       axis: 'regularidad',
-      file: 'm04-ecuaciones-proporcionalidad.html',
+      file: 'm04-patrones-equivalencias.html',
       status: 'proximamente',
       levelRange: 'Consolidación a Reto',
-      estMin: 40,
-      focus: 'Traducción verbal a ecuaciones y diferenciación entre proporcionalidad directa e inversa.'
+      estMin: 30,
+      focus: 'Ruta acelerada: término general de patrones y sistemas de balanzas multinivel tipo concurso.'
     },
     {
       id: 'm05',
       order: 5,
-      title: 'Ángulos, polígonos y áreas compuestas',
-      axis: 'forma',
-      file: 'm05-angulos-areas.html',
+      title: 'Ecuaciones lineales y proporcionalidad',
+      axis: 'regularidad',
+      file: 'm05-ecuaciones-proporcionalidad.html',
       status: 'proximamente',
-      levelRange: 'Base a Reto',
-      estMin: 40,
-      focus: 'Propiedades de triángulos y cuadriláteros, perímetro vs. área y descomposición de figuras.'
+      levelRange: 'Consolidación a Reto',
+      estMin: 35,
+      focus: 'Planteo con paréntesis y dominio autónomo de proporcionalidad inversa frente a directa.'
     },
     {
       id: 'm06',
       order: 6,
-      title: 'Plano cartesiano, simetría y prismas',
+      title: 'Ángulos, triángulos y áreas compuestas',
       axis: 'forma',
-      file: 'm06-plano-volumen.html',
+      file: 'm06-angulos-areas.html',
       status: 'proximamente',
-      levelRange: 'Consolidación a Reto',
+      levelRange: 'Base a Reto',
       estMin: 35,
-      focus: 'Coordenadas, transformaciones geométricas, desarrollo plano y volumen de prismas.'
+      focus: 'Valida triángulos isósceles sin pista y acelera hacia descomposición de regiones sombreadas.'
     },
     {
       id: 'm07',
       order: 7,
-      title: 'Tablas, gráficos y tendencia central',
-      axis: 'datos',
-      file: 'm07-tablas-tendencia.html',
+      title: 'Plano cartesiano, transformaciones y prismas',
+      axis: 'forma',
+      file: 'm07-plano-volumen.html',
       status: 'proximamente',
       levelRange: 'Base a Reto',
-      estMin: 30,
-      focus: 'Lectura crítica de gráficos y cálculo/interpretación de media, mediana y moda.'
+      estMin: 40,
+      focus: 'Prioridad crítica: doble transformación (reflexión + traslación) y agilidad en volumen fraccionado en litros.'
     },
     {
       id: 'm08',
       order: 8,
-      title: 'Conteo, diagrama de árbol y probabilidad',
+      title: 'Gráficos, porcentajes y tendencia central',
       axis: 'datos',
-      file: 'm08-conteo-probabilidad.html',
+      file: 'm08-tablas-tendencia.html',
       status: 'proximamente',
       levelRange: 'Consolidación a Reto',
-      estMin: 35,
-      focus: 'Principio multiplicativo, casos favorables/totales y probabilidad como fracción irreductible.'
+      estMin: 30,
+      focus: 'Lectura porcentual independiente en barras y cálculo ágil de media, mediana y moda.'
+    },
+    {
+      id: 'm09',
+      order: 9,
+      title: 'Conteo con restricciones y probabilidad',
+      axis: 'datos',
+      file: 'm09-conteo-probabilidad.html',
+      status: 'proximamente',
+      levelRange: 'Consolidación a Reto',
+      estMin: 40,
+      focus: 'Valida conteo con exclusiones y agiliza probabilidad como fracción irreductible sin pistas.'
     }
   ]
 };

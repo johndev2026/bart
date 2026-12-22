@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Módulo 0B · Verificación Rápida · Matemática 6.°</title>
+  <meta name="description" content="Verificación corta de 8 preguntas inéditas sin pistas ni opciones múltiples para calibrar el punto de entrada en cada módulo.">
+  <script>try{var t=JSON.parse(localStorage.getItem('mat6_curso_v1')||'{}').theme;if(t==='dark')document.documentElement.dataset.theme='dark';}catch(e){}</script>
+  <link rel="stylesheet" href="core.css">
+  <style>
+    .verif-svg text { fill: var(--text); font-family: var(--font); }
+    .verif-svg .svg-muted { fill: var(--muted); }
+    .verif-svg .svg-stroke { stroke: var(--text); }
+    .verif-svg .svg-grid { stroke: var(--border); }
+    .q-prompt { font-size: clamp(1rem, 0.95rem + 0.25vw, 1.12rem); line-height: 1.5; font-weight: 600; }
+    .q-media { max-width: 420px; margin: 0.25rem auto; width: 100%; }
+    .ans-row { display: flex; flex-direction: column; gap: 0.5rem; }
+    .ans-input-wrap { max-width: 280px; width: 100%; }
+    .autosave-note { font-size: 0.78rem; color: var(--muted); }
+    .table-wrap { overflow-x: auto; max-width: 100%; }
+    .v-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; min-width: 520px; }
+    .v-table th, .v-table td {
+      padding: 0.55rem 0.65rem; text-align: left;
+      border-bottom: 1px solid var(--border); vertical-align: middle;
+    }
+    .v-table th { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: var(--surface-alt); }
+    .review-item { border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem; background: var(--surface-alt); }
+    .json-pre {
+      margin: 0.5rem 0 0; padding: 0.75rem; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface-alt);
+      font-family: var(--mono); font-size: 0.78rem; line-height: 1.4;
+      overflow-x: auto; max-height: 280px; white-space: pre;
+    }
+    details > summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+    .report-list { margin: 0; padding-left: 1.15rem; display: flex; flex-direction: column; gap: 0.4rem; }
+    @media (min-width: 640px) {
+      .q-actions { justify-content: space-between; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container stack" id="app"></main>
+
+  <script src="core.js"></script>
+  <script src="curso-mapa.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    var F = MAT6.frac;
+    var esc = MAT6.esc;
+    var app = document.getElementById('app');
+
+    var AXIS_NAMES = {
+      cantidad: 'Cantidad',
+      regularidad: 'Regularidad y cambio',
+      forma: 'Forma y espacio',
+      datos: 'Datos e incertidumbre'
+    };
+
+    var ERROR_LABELS = {
+      omitida_por_tiempo_o_duda: 'Omitida por tiempo o duda (conviene reforzar Nivel 1)',
+      suma_antes_de_restar_izq_der: 'Agrupa suma antes que resta alterando el orden de izquierda a derecha',
+      ignora_parentesis: 'No prioriza el paréntesis antes de multiplicar',
+      divide_todo_al_final: 'Divide toda la expresión acumulada en lugar de solo el término afectado',
+      usa_mcd_en_vez_de_mcm: 'Calcula MCD en lugar de MCM en un problema de coincidencia',
+      suma_periodos_en_vez_de_mcm: 'Suma los intervalos en lugar de hallar el mínimo común múltiplo',
+      multiplica_en_vez_de_mcm: 'Multiplica los periodos sin descartar factores comunes',
+      confunde_am_pm: 'Hora numérica correcta pero escribió p. m. en lugar de a. m.',
+      trata_resto_como_total: 'Aplica la segunda fracción al total en lugar de al resto que quedaba',
+      suma_denominadores: 'Suma numeradores y denominadores directamente',
+      proporcion_directa_en_inversa: 'Aplica proporción directa en un problema inversamente proporcional',
+      usa_solo_unidades_nuevas: 'Usa solo las impresoras agregadas olvidando sumar las iniciales',
+      resta_en_vez_de_proporcion: 'Resta unidades directamente a horas sin aplicar proporción inversa',
+      olvida_fraccion_altura: 'Calcula la capacidad total sin aplicar los 3/4 de altura',
+      calcula_volumen_vacio: 'Calcula el cuarto vacío en lugar de los tres cuartos con agua',
+      error_conversion_unidades: 'Divide entre 100 en lugar de 1000 al pasar de cm³ a litros',
+      no_convierte_a_litros: 'Dejó el resultado en cm³ sin convertir a litros',
+      confunde_frecuencia_con_porcentaje: 'Reporta el conteo bruto de la barra como porcentaje',
+      lee_barra_incorrecta: 'Toma el valor de un taller distinto al solicitado',
+      divide_entre_resto_no_total: 'Divide entre los otros talleres en lugar del total general',
+      confunde_mediana_con_moda: 'Usa la moda en lugar de la mediana al restar',
+      usa_mediana_menos_moda: 'Calcula mediana menos moda en lugar de media menos mediana',
+      no_ordena_para_mediana: 'Toma el dato central del listado desordenado como mediana',
+      fraccion_no_simplificada: 'Probabilidad equivalente correcta, pero faltó simplificar a irreductible',
+      calcula_evento_complementario: 'Calcula la probabilidad de que sí sea blanca en lugar de que NO lo sea',
+      confunde_razon_con_probabilidad: 'Coloca casos desfavorables en el denominador en vez del total',
+      respuesta_incorrecta: 'Resultado distinto al esperado (revisar procedimiento en papel)'
+    };
+
+    function svgTank() {
+      return '<svg class="verif-svg" viewBox="0 0 300 185" width="100%" height="auto" role="img" aria-label="Tanque rectangular de 50 cm por 20 cm por 40 cm con agua hasta tres cuartos de su altura">' +
+        '<polygon points="50,80 190,80 190,146 50,146" fill="var(--accent-soft)"/>' +
+        '<polygon points="50,80 98,48 238,48 190,80" fill="var(--accent)" fill-opacity="0.28"/>' +
+        '<polygon points="190,80 238,48 238,114 190,146" fill="var(--accent)" fill-opacity="0.18"/>' +
+        '<line x1="50" y1="146" x2="98" y2="114" stroke="var(--muted)" stroke-dasharray="4,3" stroke-width="1.2"/>' +
+        '<line x1="98" y1="114" x2="238" y2="114" stroke="var(--muted)" stroke-dasharray="4,3" stroke-width="1.2"/>' +
+        '<line x1="98" y1="114" x2="98" y2="26" stroke="var(--muted)" stroke-dasharray="4,3" stroke-width="1.2"/>' +
+        '<polygon points="50,58 190,58 190,146 50,146" fill="none" stroke="var(--text)" stroke-width="2"/>' +
+        '<polyline points="50,58 98,26 238,26 190,58" fill="none" stroke="var(--text)" stroke-width="2"/>' +
+        '<polyline points="238,26 238,114 190,146" fill="none" stroke="var(--text)" stroke-width="2"/>' +
+        '<polyline points="50,80 190,80 238,48" fill="none" stroke="var(--accent)" stroke-width="1.8"/>' +
+        '<text x="120" y="118" font-size="13" font-weight="700" text-anchor="middle">agua: 3/4 h</text>' +
+        '<text x="120" y="166" font-size="13" font-weight="700" text-anchor="middle">50 cm</text>' +
+        '<text x="224" y="142" font-size="13" font-weight="700" text-anchor="start">20 cm</text>' +
+        '<text x="247" y="74" font-size="13" font-weight="700" text-anchor="start">40 cm</text>' +
+        '</svg>';
+    }
+
+    function svgTalleres() {
+      return '<svg class="verif-svg" viewBox="0 0 330 185" width="100%" height="auto" role="img" aria-label="Gráfico de barras de inscritos por taller: Música 12, Robótica 18, Teatro 6, Ajedrez 24">' +
+        '<line x1="42" y1="24" x2="306" y2="24" class="svg-grid" stroke-width="1"/>' +
+        '<line x1="42" y1="54" x2="306" y2="54" class="svg-grid" stroke-width="1"/>' +
+        '<line x1="42" y1="84" x2="306" y2="84" class="svg-grid" stroke-width="1"/>' +
+        '<line x1="42" y1="114" x2="306" y2="114" class="svg-grid" stroke-width="1"/>' +
+        '<rect x="58" y="84" width="40" height="60" rx="2" fill="var(--accent)" fill-opacity="0.78"/>' +
+        '<rect x="120" y="54" width="40" height="90" rx="2" fill="var(--accent)"/>' +
+        '<rect x="182" y="114" width="40" height="30" rx="2" fill="var(--accent)" fill-opacity="0.78"/>' +
+        '<rect x="244" y="24" width="40" height="120" rx="2" fill="var(--accent)" fill-opacity="0.78"/>' +
+        '<line x1="42" y1="144" x2="306" y2="144" class="svg-stroke" stroke-width="1.6"/>' +
+        '<line x1="42" y1="18" x2="42" y2="144" class="svg-stroke" stroke-width="1.6"/>' +
+        '<text x="34" y="28" class="svg-muted" font-size="11" text-anchor="end">24</text>' +
+        '<text x="34" y="58" class="svg-muted" font-size="11" text-anchor="end">18</text>' +
+        '<text x="34" y="88" class="svg-muted" font-size="11" text-anchor="end">12</text>' +
+        '<text x="34" y="118" class="svg-muted" font-size="11" text-anchor="end">6</text>' +
+        '<text x="34" y="148" class="svg-muted" font-size="11" text-anchor="end">0</text>' +
+        '<text x="78" y="164" font-size="11.5" font-weight="600" text-anchor="middle">Música</text>' +
+        '<text x="140" y="164" font-size="11.5" font-weight="600" text-anchor="middle">Robótica</text>' +
+        '<text x="202" y="164" font-size="11.5" font-weight="600" text-anchor="middle">Teatro</text>' +
+        '<text x="264" y="164" font-size="11.5" font-weight="600" text-anchor="middle">Ajedrez</text>' +
+        '<text x="174" y="180" class="svg-muted" font-size="11" text-anchor="middle">Estudiantes inscritos (líneas cada 6)</text>' +
+        '</svg>';
+    }
+
+    function cleanUnitNumber(raw) {
+      return String(raw == null ? '' : raw)
+        .trim()
+        .replace(/\s*(metros|metro|m|horas|hora|h|litros|litro|l|años|anos|año|ano|cm³|cm3|%)$/i, '')
+        .replace(/(\d)\s+(?=\d)/g, '$1')
+        .trim();
+    }
+
+    function evalNumber(raw, expected, traps) {
+      var cleaned = cleanUnitNumber(raw);
+      var parsed = MAT6.parseFraction(cleaned, expected);
+      if (!parsed.valid) return { formatError: 'Escribe un número válido (ej. 15 o 12,5).' };
+      if (parsed.isEquivalent) return { correct: true, errorTag: null, normalized: String(parsed.value) };
+      var tag = 'respuesta_incorrecta';
+      for (var i = 0; i < traps.length; i++) {
+        var t = traps[i];
+        if (Math.abs(parsed.value - t.val) <= (t.tol || 0.01)) {
+          tag = t.tag;
+          break;
+        }
+      }
+      return { correct: false, errorTag: tag, normalized: String(parsed.value) };
+    }
+
+    function evalTime(raw) {
+      var s = String(raw == null ? '' : raw).trim().toLowerCase().replace(/\./g, '').replace(/\s+/g, '');
+      var m = s.match(/^(\d{1,2}):(\d{2})(am|pm|h)?$/);
+      if (!m) return { formatError: 'Usa el formato H:MM (ejemplo: 8:55).' };
+      var h = parseInt(m[1], 10);
+      var min = parseInt(m[2], 10);
+      var suf = m[3] || '';
+      if (h > 23 || min > 59) return { formatError: 'Hora inválida. Usa formato H:MM (ejemplo: 8:55).' };
+      var norm = h + ':' + (min < 10 ? '0' : '') + min + (suf === 'pm' ? ' p. m.' : (suf === 'am' ? ' a. m.' : ''));
+      if (h === 8 && min === 55 && suf !== 'pm') return { correct: true, errorTag: null, normalized: '8:55 a. m.' };
+      if (h === 8 && min === 55 && suf === 'pm') return { correct: false, errorTag: 'confunde_am_pm', normalized: norm };
+      if (h === 7 && min === 45) return { correct: false, errorTag: 'usa_mcd_en_vez_de_mcm', normalized: norm };
+      if (h === 8 && min === 20) return { correct: false, errorTag: 'suma_periodos_en_vez_de_mcm', normalized: norm };
+      if ((h === 13 || h === 1) && min === 55) return { correct: false, errorTag: 'multiplica_en_vez_de_mcm', normalized: norm };
+      return { correct: false, errorTag: 'respuesta_incorrecta', normalized: norm };
+    }
+
+    function evalFraction(raw, num, den, traps) {
+      var s = String(raw == null ? '' : raw).trim();
+      var parsed = MAT6.parseFraction(s, { num: num, den: den });
+      if (!parsed.valid) return { formatError: 'Escribe una fracción en formato a/b (ejemplo: 2/5).' };
+      var norm = parsed.kind === 'frac' ? parsed.num + '/' + parsed.den : parsed.raw;
+      if (parsed.isExactReduced) return { correct: true, errorTag: null, normalized: parsed.sNum + '/' + parsed.sDen };
+      if (parsed.isEquivalent && !parsed.isReduced) {
+        return { correct: false, partial: true, errorTag: 'fraccion_no_simplificada', normalized: norm };
+      }
+      var tag = 'respuesta_incorrecta';
+      for (var i = 0; i < traps.length; i++) {
+        var t = traps[i];
+        if (parsed.sNum * t.den === t.num * parsed.sDen) { tag = t.tag; break; }
+      }
+      return { correct: false, errorTag: tag, normalized: norm };
+    }
+
+    var ITEMS = [
+      {
+        id: 'V1', ref: 'C1', targetMod: 'm01', axis: 'cantidad', level: 1,
+        topic: 'Jerarquía con paréntesis',
+        prompt: 'Calcula el valor de: 30 − 3 × (4 + 2) + 12 ÷ 4',
+        inputMode: 'numeric', placeholder: 'Ej.: 15', formatHint: 'Escribe solo el número entero.',
+        expectedLabel: '15',
+        evaluate: function (v) {
+          return evalNumber(v, 15, [
+            { val: 9, tag: 'suma_antes_de_restar_izq_der' },
+            { val: 23, tag: 'ignora_parentesis' },
+            { val: 6, tag: 'divide_todo_al_final' }
+          ]);
+        },
+        explanation: 'Paréntesis: 4 + 2 = 6. Multiplicación y división: 3 × 6 = 18 y 12 ÷ 4 = 3. De izquierda a derecha: 30 − 18 + 3 = 15.'
+      },
+      {
+        id: 'V2', ref: 'C2', targetMod: 'm01', axis: 'cantidad', level: 2,
+        topic: 'MCM en problemas de encuentro',
+        prompt: 'Dos trenes salen juntos a las 7:40 a. m. El tren A parte cada 15 minutos y el tren B cada 25 minutos. ¿A qué hora de la mañana volverán a salir juntos por primera vez?',
+        inputMode: 'text', placeholder: 'Ej.: 8:30', formatHint: 'Escribe en formato H:MM.',
+        expectedLabel: '8:55 a. m.',
+        evaluate: evalTime,
+        explanation: 'MCM(15, 25) = MCM(3 × 5, 5²) = 75 min = 1 h 15 min. 7:40 + 1 h 15 min = 8:55 a. m.'
+      },
+      {
+        id: 'V3', ref: 'C3', targetMod: 'm02', axis: 'cantidad', level: 3,
+        topic: 'Fracción del resto',
+        prompt: 'De un rollo de soga se corta ' + F(1, 3) + ' el lunes y ' + F(1, 4) + ' <strong>de lo que quedaba</strong> el martes. Si todavía sobran 30 metros, ¿cuántos metros medía el rollo al inicio?',
+        inputMode: 'numeric', placeholder: 'Ej.: 48', formatHint: 'Escribe solo el número de metros.',
+        expectedLabel: '60 m',
+        evaluate: function (v) {
+          return evalNumber(v, 60, [
+            { val: 72, tag: 'trata_resto_como_total' },
+            { val: 42, tag: 'suma_denominadores' }
+          ]);
+        },
+        explanation: 'Tras el lunes queda 2/3. El martes queda 3/4 de 2/3 = 1/2 del total. Si 1/2 = 30 m, el rollo medía 60 m.'
+      },
+      {
+        id: 'V4', ref: 'R4', targetMod: 'm05', axis: 'regularidad', level: 4,
+        topic: 'Proporcionalidad inversa',
+        prompt: '4 impresoras iguales terminan un lote de folletos en 15 horas. Si se agregan 2 impresoras iguales más trabajando al mismo ritmo, ¿en cuántas horas terminarán el mismo lote?',
+        inputMode: 'numeric', placeholder: 'Ej.: 12', formatHint: 'Escribe solo el número de horas.',
+        expectedLabel: '10 horas',
+        evaluate: function (v) {
+          return evalNumber(v, 10, [
+            { val: 22.5, tag: 'proporcion_directa_en_inversa', tol: 0.05 },
+            { val: 30, tag: 'usa_solo_unidades_nuevas' },
+            { val: 13, tag: 'resta_en_vez_de_proporcion' }
+          ]);
+        },
+        explanation: 'Trabajo constante: 4 × 15 = 60 horas-impresora. Con 4 + 2 = 6 impresoras: 60 ÷ 6 = 10 horas.'
+      },
+      {
+        id: 'V5', ref: 'F4', targetMod: 'm07', axis: 'forma', level: 4,
+        topic: 'Volumen fraccionado y litros',
+        prompt: 'Un tanque rectangular mide 50 cm de largo, 20 cm de ancho y 40 cm de altura. Si contiene agua hasta ' + F(3, 4) + ' de su altura, ¿cuántos litros de agua hay? (1 L = 1000 cm³).',
+        svg: svgTank,
+        inputMode: 'numeric', placeholder: 'Ej.: 25', formatHint: 'Escribe solo el número de litros.',
+        expectedLabel: '30 L',
+        evaluate: function (v) {
+          return evalNumber(v, 30, [
+            { val: 40, tag: 'olvida_fraccion_altura' },
+            { val: 10, tag: 'calcula_volumen_vacio' },
+            { val: 300, tag: 'error_conversion_unidades' },
+            { val: 30000, tag: 'no_convierte_a_litros' }
+          ]);
+        },
+        explanation: 'Altura de agua: (3/4) × 40 = 30 cm. Volumen: 50 × 20 × 30 = 30 000 cm³. En litros: 30 000 ÷ 1000 = 30 L.'
+      },
+      {
+        id: 'V6', ref: 'D1', targetMod: 'm08', axis: 'datos', level: 1,
+        topic: 'Porcentaje en gráfico de barras',
+        prompt: 'Según el gráfico de inscritos en cuatro talleres escolares, ¿qué porcentaje del total corresponde a Robótica?',
+        svg: svgTalleres,
+        inputMode: 'decimal', placeholder: 'Ej.: 25', formatHint: 'Escribe el número del porcentaje (con o sin %).',
+        expectedLabel: '30 %',
+        evaluate: function (v) {
+          return evalNumber(v, 30, [
+            { val: 18, tag: 'confunde_frecuencia_con_porcentaje' },
+            { val: 40, tag: 'lee_barra_incorrecta' },
+            { val: 42.86, tag: 'divide_entre_resto_no_total', tol: 0.2 }
+          ]);
+        },
+        explanation: 'Total = 12 + 18 + 6 + 24 = 60. En Robótica: 18 ÷ 60 = 3/10 = 30 %.'
+      },
+      {
+        id: 'V7', ref: 'D2', targetMod: 'm08', axis: 'datos', level: 2,
+        topic: 'Media y mediana',
+        prompt: 'Las edades (en años) de 7 primos son: 18, 10, 25, 20, 10, 12, 10. ¿Cuánto resulta (media − mediana)?',
+        inputMode: 'numeric', placeholder: 'Ej.: 4', formatHint: 'Escribe solo el número.',
+        expectedLabel: '3',
+        evaluate: function (v) {
+          return evalNumber(v, 3, [
+            { val: 5, tag: 'confunde_mediana_con_moda' },
+            { val: 2, tag: 'usa_mediana_menos_moda' },
+            { val: -5, tag: 'no_ordena_para_mediana' }
+          ]);
+        },
+        explanation: 'Suma = 105 → media = 105 ÷ 7 = 15. Ordenados: 10, 10, 10, 12, 18, 20, 25 → mediana = 12. Diferencia: 15 − 12 = 3.'
+      },
+      {
+        id: 'V8', ref: 'D4', targetMod: 'm09', axis: 'datos', level: 4,
+        topic: 'Probabilidad irreductible',
+        prompt: 'En una bolsa hay 5 fichas amarillas, 3 negras y 4 blancas. Si sacas una ficha al azar, ¿cuál es la probabilidad de que <strong>NO</strong> sea blanca?',
+        inputMode: 'text', placeholder: 'Ej.: 2/5', formatHint: 'Escribe como fracción irreductible a/b.',
+        expectedLabel: '2/3',
+        evaluate: function (v) {
+          return evalFraction(v, 2, 3, [
+            { num: 1, den: 3, tag: 'calcula_evento_complementario' },
+            { num: 2, den: 1, tag: 'confunde_razon_con_probabilidad' }
+          ]);
+        },
+        explanation: 'Total = 5 + 3 + 4 = 12. No blancas = 5 + 3 = 8. Probabilidad = 8/12 = 2/3.'
+      }
+    ];
+
+    var view = 'intro';
+    var idx = 0;
+    var draftVal = '';
+    var formatMsg = '';
+    var responses = [];
+    var activeMs = 0;
+    var segStart = 0;
+    var ignoreState = false;
+
+    MAT6.mountShell({
+      id: 'm00b',
+      title: 'Módulo 0B · Verificación',
+      subtitle: '8 preguntas inéditas · Sin pistas',
+      backTo: 'index.html'
+    });
+
+    function liveActiveMs() {
+      if (segStart > 0 && !document.hidden) return activeMs + Math.max(0, Date.now() - segStart);
+      return activeMs;
+    }
+
+    function startClock() {
+      activeMs = 0;
+      segStart = document.hidden ? 0 : Date.now();
+    }
+
+    function pauseClock() {
+      if (segStart > 0) {
+        activeMs += Math.max(0, Date.now() - segStart);
+        segStart = 0;
+      }
+    }
+
+    function resumeClock() {
+      if (view === 'quiz' && segStart === 0 && !document.hidden) segStart = Date.now();
+    }
+
+    function stopClockSec() {
+      pauseClock();
+      return Math.round(activeMs / 100) / 10;
+    }
+
+    function getDraft() {
+      var st = MAT6.getState();
+      var d = st && st.verifDraft;
+      if (!d || typeof d !== 'object' || d.version !== 1) return null;
+      if (!Array.isArray(d.responses) || typeof d.idx !== 'number') return null;
+      if (d.idx < 0 || d.idx >= ITEMS.length || d.responses.length !== d.idx) return null;
+      return d;
+    }
+
+    function saveDraft() {
+      if (view !== 'quiz') return;
+      var snap = {
+        version: 1,
+        idx: idx,
+        draftVal: draftVal,
+        responses: responses,
+        activeMs: liveActiveMs(),
+        savedAt: new Date().toISOString()
+      };
+      ignoreState = true;
+      MAT6.saveState(function (s) {
+        s.verifDraft = snap;
+        return s;
+      });
+      ignoreState = false;
+    }
+
+    function clearDraft() {
+      ignoreState = true;
+      MAT6.saveState(function (s) {
+        delete s.verifDraft;
+        return s;
+      });
+      ignoreState = false;
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        if (view === 'quiz') { pauseClock(); saveDraft(); }
+      } else {
+        resumeClock();
+      }
+    });
+
+    window.addEventListener('pagehide', function () {
+      if (view === 'quiz') { pauseClock(); saveDraft(); }
+    });
+
+    window.addEventListener('pageshow', function () {
+      if (view === 'quiz' && !document.hidden) resumeClock();
+    });
+
+    function fmtTime(sec) {
+      var s = Math.round(sec || 0);
+      var m = Math.floor(s / 60);
+      var r = s % 60;
+      return m > 0 ? m + ' min ' + r + ' s' : r + ' s';
+    }
+
+    function buildReport(ansList) {
+      var correctTotal = 0;
+      var skippedTotal = 0;
+      var partialTotal = 0;
+      var totalSec = 0;
+      var errorTags = [];
+      var gates = {};
+
+      ansList.forEach(function (a) {
+        totalSec += a.sec;
+        if (a.skipped) skippedTotal++;
+        if (a.partial) partialTotal++;
+        if (a.correct) correctTotal++;
+        else if (a.errorTag) {
+          errorTags.push({ id: a.id, ref: a.ref, targetMod: a.targetMod, axis: a.axis, tag: a.errorTag });
+        }
+        gates[a.ref] = {
+          itemId: a.id,
+          targetMod: a.targetMod,
+          status: a.correct ? 'acelerar' : (a.partial ? 'revisar_simplificacion' : 'reforzar_nivel1'),
+          sec: a.sec,
+          errorTag: a.errorTag || null
+        };
+      });
+
+      var pct = Math.round((correctTotal / ITEMS.length) * 100);
+      return {
+        version: 1,
+        type: 'verificacion_0b',
+        completedAt: new Date().toISOString(),
+        correct: correctTotal,
+        total: ITEMS.length,
+        pct: pct,
+        skipped: skippedTotal,
+        partialUnreduced: partialTotal,
+        totalSec: Math.round(totalSec * 10) / 10,
+        avgSec: Math.round((totalSec / ITEMS.length) * 10) / 10,
+        errorTags: errorTags,
+        gates: gates,
+        items: ansList
+      };
+    }
+
+    function renderResume(draft) {
+      view = 'resume';
+      pauseClock();
+      var done = draft.responses.length;
+      var savedLabel = '';
+      if (draft.savedAt) {
+        var dt = new Date(draft.savedAt);
+        if (!isNaN(dt.getTime())) {
+          savedLabel = ' · guardado ' + dt.toLocaleString('es-PE', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+        }
+      }
+      var hasPrev = Boolean(MAT6.getState().verification);
+      app.innerHTML =
+        '<section class="card stack">' +
+          '<div class="row"><span class="badge badge-warn">Progreso guardado</span><span class="card-meta">' + done + ' de ' + ITEMS.length + ' respondidas' + esc(savedLabel) + '</span></div>' +
+          '<h1>Reanudar verificación en la pregunta ' + (draft.idx + 1) + '</h1>' +
+          '<p class="muted small">Hay un borrador sin terminar. Puedes seguir exactamente donde quedaste sin perder tus respuestas.</p>' +
+          '<div class="progress" role="progressbar" aria-valuenow="' + Math.round((done / ITEMS.length) * 100) + '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + Math.round((done / ITEMS.length) * 100) + '%"></i></div>' +
+          '<div class="row">' +
+            '<button type="button" class="btn btn-primary" data-act="resume-draft">Reanudar en pregunta ' + (draft.idx + 1) + '</button>' +
+            '<button type="button" class="btn" data-act="discard-draft">' + (hasPrev ? 'Descartar y ver informe anterior' : 'Descartar y empezar de cero') + '</button>' +
+          '</div>' +
+        '</section>';
+    }
+
+    function renderIntro() {
+      view = 'intro';
+      pauseClock();
+      app.innerHTML =
+        '<section class="card stack">' +
+          '<div class="row"><span class="badge badge-info">Módulo 0B · Opción A</span><span class="badge badge-muted">Sin pistas · Sin opciones múltiples</span></div>' +
+          '<h1>Verificación rápida sin pistas</h1>' +
+          '<p class="muted">Estas 8 preguntas inéditas no reemplazan el Módulo 0 ni dan nota: sirven solo como interruptor para saber en qué módulos podemos saltar el Nivel 1 básico e ir directo a problemas de aplicación y reto.</p>' +
+          '<div class="stat-grid">' +
+            '<div class="stat"><div class="kpi-val">8</div><div class="kpi-lbl">Preguntas nuevas</div></div>' +
+            '<div class="stat"><div class="kpi-val">0</div><div class="kpi-lbl">Pistas disponibles</div></div>' +
+            '<div class="stat"><div class="kpi-val">Libre</div><div class="kpi-lbl">Respuesta escrita</div></div>' +
+            '<div class="stat"><div class="kpi-val">~20 min</div><div class="kpi-lbl">Tope sugerido</div></div>' +
+          '</div>' +
+          '<div class="callout callout-info small">' +
+            '<strong>Recomendación:</strong> hazla un día descansado con lápiz y papel. Si una pregunta se atasca más de 3 a 4 minutos, usa <strong>Omitir</strong> sin preocuparte: eso también ayuda a calibrar mejor el curso. Tu avance se guarda automáticamente tras cada pregunta.' +
+          '</div>' +
+          '<div class="row">' +
+            '<button type="button" class="btn btn-primary" data-act="start">Comenzar verificación</button>' +
+            '<a class="btn" href="index.html">Volver al índice</a>' +
+          '</div>' +
+        '</section>';
+    }
+
+    function renderQuestion() {
+      view = 'quiz';
+      var item = ITEMS[idx];
+      var pct = Math.round((idx / ITEMS.length) * 100);
+      var isLast = idx === ITEMS.length - 1;
+
+      app.innerHTML =
+        '<section class="card stack">' +
+          '<div class="row-between">' +
+            '<div class="row">' +
+              '<span class="badge badge-info">' + esc(AXIS_NAMES[item.axis]) + '</span>' +
+              '<span class="badge badge-muted">Ref. ' + esc(item.ref) + ' → ' + esc(item.targetMod.toUpperCase()) + '</span>' +
+            '</div>' +
+            '<span class="card-meta"><strong>Pregunta ' + (idx + 1) + '</strong> de ' + ITEMS.length + '</span>' +
+          '</div>' +
+          '<div class="progress" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" aria-label="Progreso de verificación"><i style="width:' + pct + '%"></i></div>' +
+          '<div class="q-prompt math-scroll">' + item.prompt + '</div>' +
+          (item.svg ? '<div class="svg-box q-media">' + item.svg() + '</div>' : '') +
+          '<form id="q-form" class="stack" novalidate>' +
+            '<div class="field ans-input-wrap">' +
+              '<label for="ans-input">Tu respuesta</label>' +
+              '<input class="input" id="ans-input" type="text" inputmode="' + esc(item.inputMode) + '" placeholder="' + esc(item.placeholder) + '" value="' + esc(draftVal) + '" autocomplete="off" autocapitalize="off" spellcheck="false">' +
+              '<span class="card-meta">' + esc(item.formatHint) + '</span>' +
+            '</div>' +
+            (formatMsg ? '<div class="callout callout-err small" id="fmt-err">' + esc(formatMsg) + '</div>' : '') +
+            '<div class="row q-actions">' +
+              '<button type="button" class="btn btn-sm" data-act="skip">Omitir (se atascó)</button>' +
+              '<button type="submit" class="btn btn-primary" id="submit-btn"' + (!draftVal.trim() ? ' disabled' : '') + '>' + (isLast ? 'Confirmar y ver informe' : 'Confirmar y continuar') + '</button>' +
+            '</div>' +
+          '</form>' +
+          '<div class="autosave-note">Autoguardado activo: si recargas o cierras la pestaña, continuarás aquí.</div>' +
+        '</section>';
+
+      var inp = document.getElementById('ans-input');
+      if (inp && window.innerWidth >= 900) inp.focus();
+    }
+
+    function renderReport(report) {
+      view = 'report';
+      pauseClock();
+
+      var rowsHtml = ITEMS.map(function (it, i) {
+        var a = (report.items || [])[i] || {};
+        var badge, decision;
+        if (a.correct) {
+          badge = '<span class="badge badge-ok">Aprobada</span>';
+          decision = 'Acelerar (saltar Nivel 1)';
+        } else if (a.partial) {
+          badge = '<span class="badge badge-warn">Sin simplificar</span>';
+          decision = 'Revisar simplificación';
+        } else if (a.skipped) {
+          badge = '<span class="badge badge-muted">Omitida</span>';
+          decision = 'Entrar desde Nivel 1';
+        } else {
+          badge = '<span class="badge badge-err">Revisar</span>';
+          decision = 'Entrar desde Nivel 1';
+        }
+        return '<tr>' +
+          '<td><strong>' + esc(it.id) + '</strong> <span class="muted small">(' + esc(it.ref) + ')</span></td>' +
+          '<td>' + esc(it.topic) + '</td>' +
+          '<td>' + badge + '</td>' +
+          '<td>' + esc(a.sec != null ? a.sec + ' s' : '—') + '</td>' +
+          '<td><strong>' + esc(it.targetMod.toUpperCase()) + ':</strong> ' + esc(decision) + '</td>' +
+        '</tr>';
+      }).join('');
+
+      var reviewHtml = ITEMS.map(function (it, i) {
+        var a = (report.items || [])[i] || {};
+        var statusCls = a.correct ? 'badge-ok' : (a.partial ? 'badge-warn' : (a.skipped ? 'badge-muted' : 'badge-err'));
+        var statusTxt = a.correct ? 'Correcta' : (a.partial ? 'Equivalente sin simplificar' : (a.skipped ? 'Omitida' : 'Incorrecta'));
+        return '<div class="review-item stack" style="gap:0.35rem">' +
+          '<div class="row-between">' +
+            '<div class="row">' +
+              '<span class="badge ' + statusCls + '">' + esc(statusTxt) + '</span>' +
+              '<strong>' + esc(it.id) + ' · ' + esc(it.topic) + '</strong>' +
+            '</div>' +
+            '<span class="card-meta">' + esc(a.sec != null ? a.sec + ' s' : '—') + '</span>' +
+          '</div>' +
+          '<div class="small">' + it.prompt + '</div>' +
+          '<div class="small"><strong>Tu respuesta:</strong> ' + esc(a.skipped ? 'Omitida' : (a.raw || '—')) + ' · <strong>Esperada:</strong> ' + esc(it.expectedLabel) + '</div>' +
+          (!a.correct && a.errorTag ? '<div class="small"><strong>Diagnóstico:</strong> ' + esc(ERROR_LABELS[a.errorTag] || a.errorTag) + '</div>' : '') +
+          '<div class="small muted">' + esc(it.explanation) + '</div>' +
+        '</div>';
+      }).join('');
+
+      var exportObj = {
+        version: report.version,
+        type: report.type,
+        completedAt: report.completedAt,
+        correct: report.correct,
+        total: report.total,
+        pct: report.pct,
+        skipped: report.skipped,
+        partialUnreduced: report.partialUnreduced,
+        totalSec: report.totalSec,
+        avgSec: report.avgSec,
+        gates: report.gates,
+        errorTags: report.errorTags,
+        items: (report.items || []).map(function (a) {
+          return { id: a.id, ref: a.ref, targetMod: a.targetMod, axis: a.axis, correct: a.correct, partial: Boolean(a.partial), skipped: Boolean(a.skipped), sec: a.sec, raw: a.raw || null, errorTag: a.errorTag || null };
+        })
+      };
+      var compactJson = JSON.stringify(exportObj, null, 2);
+
+      app.innerHTML =
+        '<section class="card hero">' +
+          '<div class="stack" style="gap:0.3rem">' +
+            '<div class="row"><span class="badge badge-ok">Verificación 0B completada</span><span class="badge badge-info">Sin pistas</span></div>' +
+            '<h1>Resultado limpio: ' + report.correct + '/' + report.total + ' (' + report.pct + ' %)</h1>' +
+            '<p class="muted small">Copia o descarga el JSON para ajustar definitivamente en qué nivel arranca cada módulo al generar sus HTML.</p>' +
+          '</div>' +
+          '<div class="row no-print">' +
+            '<button type="button" class="btn btn-primary btn-sm" data-act="copy-json">Copiar JSON</button>' +
+            '<button type="button" class="btn btn-sm" data-act="dl-json">Descargar JSON</button>' +
+          '</div>' +
+        '</section>' +
+
+        '<section class="stat-grid">' +
+          '<div class="stat"><div class="kpi-val">' + report.pct + '%</div><div class="kpi-lbl">Acierto sin pistas</div></div>' +
+          '<div class="stat"><div class="kpi-val">' + fmtTime(report.totalSec) + '</div><div class="kpi-lbl">Tiempo total</div></div>' +
+          '<div class="stat"><div class="kpi-val">' + report.avgSec + ' s</div><div class="kpi-lbl">Promedio / ítem</div></div>' +
+          '<div class="stat"><div class="kpi-val">' + report.skipped + ' / ' + (report.partialUnreduced || 0) + '</div><div class="kpi-lbl">Omitidas / sin simpl.</div></div>' +
+        '</section>' +
+
+        '<section class="card stack">' +
+          '<h2 class="section-title">Interruptor por módulo</h2>' +
+          '<div class="table-wrap">' +
+            '<table class="v-table">' +
+              '<thead><tr><th>Ítem</th><th>Tema</th><th>Estado</th><th>Tiempo</th><th>Ruta sugerida</th></tr></thead>' +
+              '<tbody>' + rowsHtml + '</tbody>' +
+            '</table>' +
+          '</div>' +
+          '<div class="callout callout-info small">' +
+            '<strong>Ya fijados por el Módulo 0:</strong> M03 (porcentajes sucesivos: <code>asume_porcentajes_se_anulan</code>) y M07 (reflexión + traslación: <code>omite_reflexion</code>) entran directo a enseñanza; M04 acelera a reto; M06 incluirá validación de triángulos isósceles (F1) y M09 incluirá conteo con restricción (D3).' +
+          '</div>' +
+        '</section>' +
+
+        '<section class="card">' +
+          '<details>' +
+            '<summary>Ver revisión detallada de las 8 preguntas</summary>' +
+            '<div class="stack" style="margin-top:0.75rem">' + reviewHtml + '</div>' +
+          '</details>' +
+        '</section>' +
+
+        '<section class="card no-print">' +
+          '<details>' +
+            '<summary>Vista previa del JSON compacto</summary>' +
+            '<pre class="json-pre">' + esc(compactJson) + '</pre>' +
+          '</details>' +
+        '</section>' +
+
+        '<div class="row no-print">' +
+          '<button type="button" class="btn" data-act="retake">Volver a rendir</button>' +
+          '<button type="button" class="btn" data-act="print">Imprimir informe</button>' +
+          '<a class="btn btn-primary" href="index.html">Volver al índice</a>' +
+        '</div>';
+
+      app.dataset.exportJson = compactJson;
+    }
+
+    function commitAnswer(skipped) {
+      var item = ITEMS[idx];
+      var sec;
+      var entry;
+
+      if (skipped) {
+        sec = stopClockSec();
+        entry = {
+          id: item.id, ref: item.ref, targetMod: item.targetMod, axis: item.axis, level: item.level,
+          correct: false, partial: false, skipped: true, sec: sec, raw: null, errorTag: 'omitida_por_tiempo_o_duda'
+        };
+      } else {
+        var res = item.evaluate(draftVal);
+        if (res.formatError) {
+          formatMsg = res.formatError;
+          renderQuestion();
+          var inp = document.getElementById('ans-input');
+          if (inp) inp.focus();
+          return;
+        }
+        sec = stopClockSec();
+        entry = {
+          id: item.id, ref: item.ref, targetMod: item.targetMod, axis: item.axis, level: item.level,
+          correct: Boolean(res.correct), partial: Boolean(res.partial), skipped: false,
+          sec: sec, raw: draftVal.trim(), normalized: res.normalized || null, errorTag: res.errorTag || null
+        };
+      }
+
+      responses.push(entry);
+      formatMsg = '';
+      if (idx < ITEMS.length - 1) {
+        idx++;
+        draftVal = '';
+        startClock();
+        saveDraft();
+        renderQuestion();
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      } else {
+        var report = buildReport(responses);
+        clearDraft();
+        ignoreState = true;
+        MAT6.saveState(function (s) {
+          s.verification = report;
+          return s;
+        });
+        MAT6.setModuleStatus('m00b', 'completado', { score: report.correct, total: report.total, pct: report.pct });
+        ignoreState = false;
+        renderReport(report);
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          MAT6.toast('JSON copiado al portapapeles.');
+        }).catch(function () { fallbackCopy(text); });
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        MAT6.toast('JSON copiado al portapapeles.');
+      } catch (e) {
+        MAT6.toast('No se pudo copiar; abre la vista previa y copia manualmente.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function downloadJson(text) {
+      var stamp = new Date().toISOString().slice(0, 10);
+      var blob = new Blob([text], { type: 'application/json;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'verificacion-mat6-' + stamp + '.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 500);
+      MAT6.toast('JSON de verificación descargado.');
+    }
+
+    app.addEventListener('input', function (ev) {
+      if (ev.target && ev.target.id === 'ans-input' && view === 'quiz') {
+        draftVal = ev.target.value;
+        var btn = document.getElementById('submit-btn');
+        if (btn) btn.disabled = !draftVal.trim();
+        var err = document.getElementById('fmt-err');
+        if (err && formatMsg) { formatMsg = ''; err.remove(); }
+        saveDraft();
+      }
+    });
+
+    app.addEventListener('submit', function (ev) {
+      if (ev.target && ev.target.id === 'q-form' && view === 'quiz') {
+        ev.preventDefault();
+        if (!draftVal.trim()) return;
+        commitAnswer(false);
+      }
+    });
+
+    app.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('button[data-act]');
+      if (!btn) return;
+      var act = btn.dataset.act;
+
+      if (act === 'start' || act === 'retake') {
+        idx = 0;
+        draftVal = '';
+        formatMsg = '';
+        responses = [];
+        ignoreState = true;
+        MAT6.setModuleStatus('m00b', 'en_curso', { incAttempt: false });
+        ignoreState = false;
+        view = 'quiz';
+        startClock();
+        saveDraft();
+        renderQuestion();
+      } else if (act === 'resume-draft') {
+        var d = getDraft();
+        if (!d) { renderIntro(); return; }
+        idx = d.idx;
+        draftVal = typeof d.draftVal === 'string' ? d.draftVal : '';
+        formatMsg = '';
+        responses = d.responses;
+        activeMs = Math.max(0, Number(d.activeMs) || 0);
+        segStart = document.hidden ? 0 : Date.now();
+        view = 'quiz';
+        renderQuestion();
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      } else if (act === 'discard-draft') {
+        clearDraft();
+        var prev = MAT6.getState().verification;
+        if (prev && typeof prev.correct === 'number') renderReport(prev);
+        else renderIntro();
+      } else if (act === 'skip' && view === 'quiz') {
+        commitAnswer(true);
+      } else if (act === 'copy-json') {
+        copyText(app.dataset.exportJson || '');
+      } else if (act === 'dl-json') {
+        downloadJson(app.dataset.exportJson || '');
+      } else if (act === 'print') {
+        window.print();
+      }
+    });
+
+    document.addEventListener('mat6:statechange', function (ev) {
+      if (ignoreState) return;
+      var st = ev.detail;
+      if (!st || (!st.verification && !st.verifDraft)) {
+        if (view !== 'intro') { pauseClock(); renderIntro(); }
+      } else if (st.verification && typeof st.verification.correct === 'number' && view !== 'quiz' && view !== 'resume') {
+        renderReport(st.verification);
+      }
+    });
+
+    var pendingDraft = getDraft();
+    var existing = MAT6.getState().verification;
+    if (pendingDraft) {
+      renderResume(pendingDraft);
+    } else if (existing && typeof existing.correct === 'number') {
+      renderReport(existing);
+    } else {
+      renderIntro();
+    }
+  })();
+  </script>
+</body>
+</html>

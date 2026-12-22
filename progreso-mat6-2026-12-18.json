@@ -1,0 +1,290 @@
+{
+  "version": 1,
+  "theme": "light",
+  "updatedAt": "2026-12-18T23:02:36.373Z",
+  "modules": {
+    "m00": {
+      "status": "completado",
+      "bestScore": 14,
+      "total": 16,
+      "attempts": 1,
+      "lastAt": "2026-12-18T23:02:36.373Z",
+      "metrics": {
+        "incAttempt": false,
+        "score": 14,
+        "total": 16,
+        "pct": 88
+      },
+      "lastScore": 14
+    }
+  },
+  "diagnostic": {
+    "version": 1,
+    "completedAt": "2026-12-18T23:02:36.370Z",
+    "correct": 14,
+    "total": 16,
+    "pct": 88,
+    "totalSec": 3173.2,
+    "avgSec": 198.3,
+    "hintsUsed": 7,
+    "byAxis": {
+      "cantidad": {
+        "correct": 3,
+        "total": 4,
+        "pct": 75,
+        "avgSec": 120.1,
+        "hints": 2,
+        "errorTags": [
+          "asume_porcentajes_se_anulan"
+        ]
+      },
+      "regularidad": {
+        "correct": 4,
+        "total": 4,
+        "pct": 100,
+        "avgSec": 114.4,
+        "hints": 1,
+        "errorTags": []
+      },
+      "forma": {
+        "correct": 3,
+        "total": 4,
+        "pct": 75,
+        "avgSec": 221.2,
+        "hints": 2,
+        "errorTags": [
+          "omite_reflexion"
+        ]
+      },
+      "datos": {
+        "correct": 4,
+        "total": 4,
+        "pct": 100,
+        "avgSec": 337.7,
+        "hints": 2,
+        "errorTags": []
+      }
+    },
+    "byLevel": {
+      "1": {
+        "label": "Base (5.°)",
+        "correct": 4,
+        "total": 4,
+        "pct": 100
+      },
+      "2": {
+        "label": "Consolidación",
+        "correct": 4,
+        "total": 4,
+        "pct": 100
+      },
+      "3": {
+        "label": "Aplicación",
+        "correct": 3,
+        "total": 4,
+        "pct": 75
+      },
+      "4": {
+        "label": "Reto",
+        "correct": 3,
+        "total": 4,
+        "pct": 75
+      }
+    },
+    "errorTags": [
+      {
+        "tag": "omite_reflexion",
+        "label": "Aplica solo la traslación vertical y omite la reflexión horizontal",
+        "axis": "forma",
+        "level": 3,
+        "itemId": "F3"
+      },
+      {
+        "tag": "asume_porcentajes_se_anulan",
+        "label": "Supone que +20 % y −20 % se cancelan aunque cambie el valor base",
+        "axis": "cantidad",
+        "level": 4,
+        "itemId": "C4"
+      }
+    ],
+    "routeHint": "Dominio alto: compactar teoría básica, reforzar solo los errores puntuales y priorizar problemas de aplicación y reto tipo CONAMAT.",
+    "items": [
+      {
+        "id": "C1",
+        "axis": "cantidad",
+        "level": 1,
+        "choice": 2,
+        "correct": true,
+        "sec": 85.8,
+        "hint": true,
+        "errorTag": null,
+        "chosenText": "8"
+      },
+      {
+        "id": "R1",
+        "axis": "regularidad",
+        "level": 1,
+        "choice": 2,
+        "correct": true,
+        "sec": 68.9,
+        "hint": false,
+        "errorTag": null,
+        "chosenText": "81"
+      },
+      {
+        "id": "F1",
+        "axis": "forma",
+        "level": 1,
+        "choice": 1,
+        "correct": true,
+        "sec": 47.8,
+        "hint": true,
+        "errorTag": null,
+        "chosenText": "65°"
+      },
+      {
+        "id": "D1",
+        "axis": "datos",
+        "level": 1,
+        "choice": 1,
+        "correct": true,
+        "sec": 13.8,
+        "hint": false,
+        "errorTag": null,
+        "chosenText": "25 %"
+      },
+      {
+        "id": "C2",
+        "axis": "cantidad",
+        "level": 2,
+        "choice": 2,
+        "correct": true,
+        "sec": 4.3,
+        "hint": false,
+        "errorTag": null,
+        "chosenText": "9:12 a. m."
+      },
+      {
+        "id": "R2",
+        "axis": "regularidad",
+        "level": 2,
+        "choice": 0,
+        "correct": true,
+        "sec": 12.6,
+        "hint": false,
+        "errorTag": null,
+        "chosenText": "4"
+      },
+      {
+        "id": "F2",
+        "axis": "forma",
+        "level": 2,
+        "choice": 2,
+        "correct": true,
+        "sec": 34.7,
+        "hint": false,
+        "errorTag": null,
+        "chosenText": "68 m²"
+      },
+      {
+        "id": "D2",
+        "axis": "datos",
+        "level": 2,
+        "choice": 0,
+        "correct": true,
+        "sec": 5,
+        "hint": false,
+        "errorTag": null,
+        "chosenText": "1"
+      },
+      {
+        "id": "C3",
+        "axis": "cantidad",
+        "level": 3,
+        "choice": 3,
+        "correct": true,
+        "sec": 4.8,
+        "hint": false,
+        "errorTag": null,
+        "chosenText": "75 litros"
+      },
+      {
+        "id": "R3",
+        "axis": "regularidad",
+        "level": 3,
+        "choice": 0,
+        "correct": true,
+        "sec": 18.4,
+        "hint": false,
+        "errorTag": null,
+        "chosenText": "12 años"
+      },
+      {
+        "id": "F3",
+        "axis": "forma",
+        "level": 3,
+        "choice": 1,
+        "correct": false,
+        "sec": 9.9,
+        "hint": false,
+        "errorTag": "omite_reflexion",
+        "chosenText": "(−2; −1)"
+      },
+      {
+        "id": "D3",
+        "axis": "datos",
+        "level": 3,
+        "choice": 1,
+        "correct": true,
+        "sec": 652,
+        "hint": true,
+        "errorTag": null,
+        "chosenText": "21"
+      },
+      {
+        "id": "C4",
+        "axis": "cantidad",
+        "level": 4,
+        "choice": 2,
+        "correct": false,
+        "sec": 385.5,
+        "hint": true,
+        "errorTag": "asume_porcentajes_se_anulan",
+        "chosenText": "S/ 150"
+      },
+      {
+        "id": "R4",
+        "axis": "regularidad",
+        "level": 4,
+        "choice": 0,
+        "correct": true,
+        "sec": 357.5,
+        "hint": true,
+        "errorTag": null,
+        "chosenText": "8 días"
+      },
+      {
+        "id": "F4",
+        "axis": "forma",
+        "level": 4,
+        "choice": 1,
+        "correct": true,
+        "sec": 792.2,
+        "hint": true,
+        "errorTag": null,
+        "chosenText": "20 litros"
+      },
+      {
+        "id": "D4",
+        "axis": "datos",
+        "level": 4,
+        "choice": 1,
+        "correct": true,
+        "sec": 680,
+        "hint": true,
+        "errorTag": null,
+        "chosenText": "35"
+      }
+    ]
+  }
+}
